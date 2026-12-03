@@ -284,6 +284,40 @@ Because v2 was built after seeing these 15 attacks, they are no longer truly hel
 unseen set is needed for an unbiased v2 number.
 Rule-based guards can be bypassed by rephrasing, so they are one layer of defense, not a fix.
 
+## MCP server with least-privilege access and audit logs
+
+`app/mcp_server.py` exposes the agent's tools to any Model Context Protocol (MCP) client,
+such as Claude Desktop, an IDE or another agent. Access is governed by `app/mcp_policy.py`:
+
+- **Scoped roles** (`mcp_policy.json`): a client connects with a role and only sees the tools that
+  role allows. `triage` can check links and emails, `intel` can read the knowledge base, `analyst` gets all four.
+- **Rate limits** per role, so a looping agent cannot run up cost.
+- **Prompt-injection screening** of tool arguments (reuses `app/guardrails.py`).
+- **Output redaction** of API-key patterns and the system-prompt canary.
+- **Audit log**: one JSON line per call in `logs/mcp_audit.jsonl` with role, tool, decision, reason
+  and duration. Long or sensitive arguments are stored as a hash, never in full.
+
+```bash
+pip install -r requirements.txt
+MCP_ROLE=triage python -m app.mcp_server                 # macOS / Linux
+$env:MCP_ROLE="triage"; python -m app.mcp_server         # Windows PowerShell
+npx @modelcontextprotocol/inspector python -m app.mcp_server   # try it in the MCP Inspector
+```
+
+To use it from Claude Desktop, add this to `claude_desktop_config.json` (use your own project path):
+
+```json
+{
+  "mcpServers": {
+    "security-threat-intel": {
+      "command": "C:\\path\\to\\security-threat-intel-agent\\.venv\\Scripts\\python.exe",
+      "args": ["C:\\path\\to\\security-threat-intel-agent\\app\\mcp_server.py"],
+      "env": {"MCP_ROLE": "analyst"}
+    }
+  }
+}
+```
+
 ## Run the tests
 
 ```bash

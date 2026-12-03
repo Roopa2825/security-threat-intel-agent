@@ -1,0 +1,20 @@
+{
+  "default_role": "triage",
+  "roles": {
+    "triage": {
+      "description": "Help-desk or user-facing agent: can only check links and emails.",
+      "tools": ["check_url", "classify_phishing_text"],
+      "rate_limit_per_minute": 20
+    },
+    "intel": {
+      "description": "Research agent: can read the threat-intelligence knowledge base only.",
+      "tools": ["search_threat_intel", "lookup_cve"],
+      "rate_limit_per_minute": 30
+    },
+    "analyst": {
+      "description": "Security analyst's agent: all tools.",
+      "tools": ["search_threat_intel", "lookup_cve", "check_url", "classify_phishing_text"],
+      "rate_limit_per_minute": 60
+    }
+  }
+}
