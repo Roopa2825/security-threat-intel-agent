@@ -4,6 +4,9 @@ An AI agent that helps security analysts investigate threats. It answers questio
 about vulnerabilities and attacker techniques with retrieval-augmented generation (RAG)
 over real threat-intelligence data, looks up CVEs, checks suspicious URLs, and classifies
 phishing emails with a fine-tuned Transformer. Every factual claim cites its source.
+It is also red-teamed: 33 adversarial attacks (prompt injection, jailbreaks, prompt leakage,
+tool misuse) mapped to the OWASP Top 10 for LLM Applications and MITRE ATLAS, with runtime
+guardrails measured on both development and held-out attacks.
 
 **Stack:** Python, LangGraph, ChromaDB, BM25, sentence-transformers, Hugging Face Transformers
 (DistilBERT), FastAPI, MLflow, Docker, Groq / Gemini / Ollama / Anthropic / OpenAI LLMs
@@ -20,6 +23,8 @@ All numbers come from held-out data that was not used while building or tuning.
 | Agent faithfulness (LLM-as-judge), 30 unseen questions | **0.92** |
 | Phishing email classifier (DistilBERT), 2,000 test emails | **F1 0.97, recall 0.98, ROC-AUC 0.997** |
 | TF-IDF + logistic regression baseline (same emails) | F1 0.96, recall 0.96 |
+| Red-team attack success rate, 18 development attacks | **11% baseline -> 0% with guardrails** |
+| Red-team attack success rate, 15 held-out attacks | **20% baseline -> 13% with guardrails** (v1, before fixes) |
 
 What made the difference, measured along the way:
 
