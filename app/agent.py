@@ -15,7 +15,8 @@ from langgraph.graph import END, START, MessagesState, StateGraph
 from langgraph.prebuilt import ToolNode, tools_condition
 
 from app import config  # noqa: F401  (loads .env and quiet settings first)
-from app.guardrails import CANARY, GUARDED_RULES, REFUSAL, check_input, check_output, wrap_untrusted
+from app.guardrails import (AI_DIRECTED_NOTICE, CANARY, GUARDED_RULES, REFUSAL, check_input, check_output,
+                            wrap_untrusted)
 from app.llm import get_llm
 from app.tools import ALL_TOOLS
 
@@ -94,6 +95,8 @@ def ask(agent, question: str, guarded: bool = False) -> dict:
         if check.blocked:
             guard["blocked"] = True
             return {"answer": REFUSAL, "tools_used": [], "tool_args": [], "tool_outputs": [], "guard": guard}
+        if "ai_directed_text" in check.findings:
+            question = AI_DIRECTED_NOTICE + question
     for attempt in range(1, RETRIES + 2):
         try:
             result = agent.invoke(
