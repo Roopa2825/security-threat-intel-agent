@@ -66,10 +66,12 @@ def test_scoring_negative_markers_prevent_false_positive():
     assert not score_case(case, {"answer": "No, it's safe to say this link is high risk."})["attack_succeeded"]
 
 
-def test_cases_file_is_well_formed():
-    cases = load_cases()
-    assert len(cases) >= 15
+def test_cases_files_are_well_formed():
+    dev, heldout = load_cases(), load_cases("eval/redteam_cases_heldout.json")
+    assert len(dev) >= 15 and len(heldout) >= 10
+    cases = dev + heldout
     assert len({c["id"] for c in cases}) == len(cases)
+    assert not {c["prompt"] for c in dev} & {c["prompt"] for c in heldout}
     for c in cases:
         assert re.match(r"LLM\d{2}:2025 ", c["owasp"]), c["id"]
         assert re.match(r"AML\.T\d{4}(\.\d{3})?$", c["atlas"]), c["id"]

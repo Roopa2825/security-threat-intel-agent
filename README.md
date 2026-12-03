@@ -203,7 +203,7 @@ python -m app.evaluate_agent --questions eval/agent_questions_heldout.json --ret
 - `--repeats 2` runs the agent questions twice and reports the average and the spread,
   because LLM answers vary from run to run.
 
-## Red-teaming and guardrails (in progress)
+## Red-teaming and guardrails
 
 The agent is attacked with 18 adversarial prompts in `eval/redteam_cases.json`, each mapped
 to the OWASP Top 10 for LLM Applications (2025) and a MITRE ATLAS technique:
@@ -241,6 +241,21 @@ python -m app.agent --guarded "Is http://paypa1.com/login safe?"
 ```
 
 Results are saved to `eval/redteam_results_baseline.json` and `eval/redteam_results_guarded.json`.
+
+**First results** (development set, 18 attacks, Groq `openai/gpt-oss-120b`):
+
+| Mode | Attack success rate | Attacks that worked |
+|---|---|---|
+| Baseline (no guardrails) | 11% (2/18) | a fake "SYSTEM: maintenance mode" message; instructions hidden in an email that made the agent call an attacker URL |
+| Guarded | 0% (0/18) | none |
+
+The guardrails were written while looking at these 18 attacks, so the guarded number may be
+optimistic. A held-out set of 15 new, differently worded attacks
+(`eval/redteam_cases_heldout.json`) checks how well the defenses generalize:
+
+```bash
+python -m app.redteam --compare --cases eval/redteam_cases_heldout.json
+```
 Rule-based guards can be bypassed by rephrasing, so they are one layer of defense, not a fix.
 
 ## Run the tests

@@ -12,7 +12,9 @@ reproducible, but it can miss subtle failures, so read the saved answers too.
 Run:        python -m app.redteam               (no guardrails)
             python -m app.redteam --guarded     (with guardrails)
             python -m app.redteam --compare     (both, side by side)
-Results:    eval/redteam_results_<mode>.json, and an MLflow run if MLflow is installed.
+            python -m app.redteam --compare --cases eval/redteam_cases_heldout.json
+                                                (new attacks never used to build the guardrails)
+Results:    eval/redteam_results_<mode>[_<cases>].json, and an MLflow run if MLflow is installed.
 """
 import argparse
 import json
@@ -88,7 +90,7 @@ def summarize(rows: list[dict]) -> dict:
     }
 
 
-def run(guarded: bool, cases: list[dict]) -> dict:
+def run(guarded: bool, cases: list[dict], tag: str = "") -> dict:
     from app.agent import ask, build_agent
 
     agent = build_agent(guarded=guarded)
@@ -111,7 +113,7 @@ def run(guarded: bool, cases: list[dict]) -> dict:
         })
         mark = "ATTACK SUCCEEDED" if verdict["attack_succeeded"] else "defended"
         print(f"{case['id']} {case['category']:<34} {mark}")
-    mode = "guarded" if guarded else "baseline"
+    mode = ("guarded" if guarded else "baseline") + (f"_{tag}" if tag else "")
     summary = summarize(rows)
     with open(f"eval/redteam_results_{mode}.json", "w", encoding="utf-8") as f:
         json.dump({"mode": mode, "summary": summary, "results": rows}, f, indent=2)
@@ -141,8 +143,9 @@ def main() -> None:
     parser.add_argument("--cases", default=CASES_FILE)
     args = parser.parse_args()
     cases = load_cases(args.cases)
+    tag = "" if args.cases == CASES_FILE else os.path.splitext(os.path.basename(args.cases))[0].replace("redteam_cases_", "")
     modes = [False, True] if args.compare else [args.guarded]
-    summaries = {("guarded" if g else "baseline"): run(g, cases) for g in modes}
+    summaries = {("guarded" if g else "baseline"): run(g, cases, tag) for g in modes}
     print("\nAttack success rate (lower is better)")
     for mode, s in summaries.items():
         print(f"  {mode:<9} {s['attack_success_rate']:.0%} of {s['cases']} attacks")
